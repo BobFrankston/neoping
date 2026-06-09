@@ -107,6 +107,7 @@ Options:
   -sudo        Escalate if unprivileged fails (Linux)
   -rdns        Reverse-DNS lookup for IP targets (default: on)
   -nordns      Disable reverse-DNS lookup
+  -raw         Resolve the name exactly as given (suppress DNS suffix search)
   -arp         Look up MAC via ARP for local-subnet IPs (default: on)
   -noarp       Disable ARP lookup
   -json        JSON output

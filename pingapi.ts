@@ -31,6 +31,7 @@ const DEFAULT_OPTIONS: Required<PingOptions> = {
     sudo: false,
     family: 4,
     rdns: true,
+    raw: false,
     arp: true,
     trace: false,
     diagnostics: false,
@@ -44,26 +45,31 @@ function trace(enabled: boolean, ...args: any[]) {
 }
 
 /** Resolve hostname to IP address */
-async function resolveAddress(host: string, family: 4 | 6, traceEnabled: boolean) {
+async function resolveAddress(host: string, family: 4 | 6, raw: boolean, traceEnabled: boolean) {
     // Already an IP? net.isIP returns 4 for IPv4, 6 for IPv6, 0 for invalid
     const ipVersion = net.isIP(host);
-    trace(traceEnabled, `resolveAddress("${host}", family=${family}) net.isIP=${ipVersion}`);
+    trace(traceEnabled, `resolveAddress("${host}", family=${family}, raw=${raw}) net.isIP=${ipVersion}`);
     if (ipVersion > 0) {
         trace(traceEnabled, `  → already an IPv${ipVersion} address, skipping DNS`);
         return { address: host, family: ipVersion };
     }
 
+    // In raw mode, append a trailing "." so getaddrinfo treats the name as
+    // fully-qualified and does NOT append the OS DNS suffix search list.
+    const lookupHost = raw && !host.endsWith(".") ? host + "." : host;
+    if (raw) trace(traceEnabled, `  → raw mode: looking up "${lookupHost}" (suffix search suppressed)`);
+
     try {
-        trace(traceEnabled, `  → dns.lookup("${host}", { family: ${family} })`);
-        const result = await dns.lookup(host, { family });
+        trace(traceEnabled, `  → dns.lookup("${lookupHost}", { family: ${family} })`);
+        const result = await dns.lookup(lookupHost, { family });
         trace(traceEnabled, `  → resolved to ${result.address} (family=${result.family})`);
         return { address: result.address, family: result.family };
     } catch (e: any) {
         trace(traceEnabled, `  → dns.lookup failed: ${e.message}`);
         // Try the other family
         try {
-            trace(traceEnabled, `  → retrying dns.lookup("${host}") without family constraint`);
-            const result = await dns.lookup(host);
+            trace(traceEnabled, `  → retrying dns.lookup("${lookupHost}") without family constraint`);
+            const result = await dns.lookup(lookupHost);
             trace(traceEnabled, `  → resolved to ${result.address} (family=${result.family})`);
             return { address: result.address, family: result.family };
         } catch (e2: any) {
@@ -152,7 +158,7 @@ async function pingOne(host: string, opts: Required<PingOptions>): Promise<PingR
     const hostIsIp = net.isIP(host) > 0;
     trace(t, `  hostIsIp=${hostIsIp}`);
 
-    const resolved = await resolveAddress(host, opts.family, t);
+    const resolved = await resolveAddress(host, opts.family, opts.raw, t);
     if (!resolved) {
         trace(t, `  → resolveAddress returned null, hostIsIp=${hostIsIp}`);
         return {
