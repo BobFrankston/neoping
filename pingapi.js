@@ -15,6 +15,7 @@ import * as dns from "node:dns/promises";
 import * as net from "node:net";
 import * as os from "node:os";
 import { styleText } from "node:util";
+import { lookup as rawDnsLookup } from "@bobfrankston/dnslookup";
 import { lookupMac } from "./arpapi.js";
 export { lookupMac };
 const DEFAULT_OPTIONS = {
@@ -26,7 +27,6 @@ const DEFAULT_OPTIONS = {
     sudo: false,
     family: 4,
     rdns: true,
-    raw: false,
     arp: true,
     trace: false,
     diagnostics: false,
@@ -37,40 +37,43 @@ function trace(enabled, ...args) {
     if (enabled)
         console.log(styleText("dim", `[trace] ${args.join(" ")}`));
 }
-/** Resolve hostname to IP address */
-async function resolveAddress(host, family, raw, traceEnabled) {
+/**
+ * Resolve hostname to IP address via RAW DNS (RFC 1035 over UDP, @bobfrankston/dnslookup).
+ *
+ * This deliberately bypasses the OS resolver (getaddrinfo / dns.lookup): there is
+ * NO suffix search list, NO /etc/hosts, NO mDNS/.local, NO WINS, NO cache. neoping
+ * sends the query exactly as typed to the configured DNS server and reports the
+ * wire-level answer — consistent with its raw-ICMP backends. The trade-off is that
+ * names which only resolve through those host mechanisms will NXDOMAIN here.
+ */
+async function resolveAddress(host, family, timeout, traceEnabled) {
     // Already an IP? net.isIP returns 4 for IPv4, 6 for IPv6, 0 for invalid
     const ipVersion = net.isIP(host);
-    trace(traceEnabled, `resolveAddress("${host}", family=${family}, raw=${raw}) net.isIP=${ipVersion}`);
+    trace(traceEnabled, `resolveAddress("${host}", family=${family}) net.isIP=${ipVersion}`);
     if (ipVersion > 0) {
         trace(traceEnabled, `  → already an IPv${ipVersion} address, skipping DNS`);
         return { address: host, family: ipVersion };
     }
-    // In raw mode, append a trailing "." so getaddrinfo treats the name as
-    // fully-qualified and does NOT append the OS DNS suffix search list.
-    const lookupHost = raw && !host.endsWith(".") ? host + "." : host;
-    if (raw)
-        trace(traceEnabled, `  → raw mode: looking up "${lookupHost}" (suffix search suppressed)`);
-    try {
-        trace(traceEnabled, `  → dns.lookup("${lookupHost}", { family: ${family} })`);
-        const result = await dns.lookup(lookupHost, { family });
-        trace(traceEnabled, `  → resolved to ${result.address} (family=${result.family})`);
-        return { address: result.address, family: result.family };
-    }
-    catch (e) {
-        trace(traceEnabled, `  → dns.lookup failed: ${e.message}`);
-        // Try the other family
+    const server = dns.getServers()[0];
+    // Try the requested family first, then the other (backends are IPv4-only for now)
+    const order = family === 6 ? [6, 4] : [4, 6];
+    for (const fam of order) {
+        const type = fam === 6 ? "AAAA" : "A";
         try {
-            trace(traceEnabled, `  → retrying dns.lookup("${lookupHost}") without family constraint`);
-            const result = await dns.lookup(lookupHost);
-            trace(traceEnabled, `  → resolved to ${result.address} (family=${result.family})`);
-            return { address: result.address, family: result.family };
+            trace(traceEnabled, `  → rawDnsLookup("${host}", ${type}) @ ${server} (OS resolver bypassed)`);
+            const addrs = await rawDnsLookup(host, { type, server, timeout });
+            if (addrs.length > 0) {
+                trace(traceEnabled, `  → resolved to ${addrs[0]} (family=${fam})`);
+                return { address: addrs[0], family: fam };
+            }
+            trace(traceEnabled, `  → ${type} query returned no addresses`);
         }
-        catch (e2) {
-            trace(traceEnabled, `  → dns.lookup fallback also failed: ${e2.message}`);
-            return null;
+        catch (e) {
+            trace(traceEnabled, `  → rawDnsLookup ${type} failed: ${e.message}`);
         }
     }
+    trace(traceEnabled, `  → raw DNS resolution failed for "${host}"`);
+    return null;
 }
 /** Initialize the appropriate backend for this platform */
 async function ensureBackend() {
@@ -142,7 +145,7 @@ async function pingOne(host, opts) {
     trace(t, `pingOne("${host}") backend=${be.name} family=${opts.family} count=${opts.count}`);
     const hostIsIp = net.isIP(host) > 0;
     trace(t, `  hostIsIp=${hostIsIp}`);
-    const resolved = await resolveAddress(host, opts.family, opts.raw, t);
+    const resolved = await resolveAddress(host, opts.family, opts.timeout, t);
     if (!resolved) {
         trace(t, `  → resolveAddress returned null, hostIsIp=${hostIsIp}`);
         return {

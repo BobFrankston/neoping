@@ -23,7 +23,6 @@ function usage() {
     console.log("  -sudo        Escalate if unprivileged fails");
     console.log("  -rdns        Reverse-DNS lookup for IP targets (default: on)");
     console.log("  -nordns      Disable reverse-DNS lookup");
-    console.log("  -raw         Resolve the name exactly as given (suppress DNS suffix search)");
     console.log("  -arp         Look up MAC via ARP for local-subnet IPs (default: on)");
     console.log("  -noarp       Disable ARP lookup");
     console.log("  -json        JSON output");
@@ -145,9 +144,6 @@ export async function main() {
                 break;
             case "-nordns":
                 opts.rdns = false;
-                break;
-            case "-raw":
-                opts.raw = true;
                 break;
             case "-arp":
                 opts.arp = true;

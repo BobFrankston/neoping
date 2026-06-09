@@ -8,6 +8,26 @@ Cross-platform low-level ICMP ping using native OS APIs via [Koffi](https://koff
 
 No child_process, no shelling out to `ping` — pure FFI to the kernel ICMP stack.
 
+## Design principle: bypass the host mechanisms
+
+neoping exists to do **low-level network testing** — it deliberately bypasses the
+operating system's high-level helpers and talks to the wire directly, so you see
+ground truth instead of whatever the OS abstraction decides to show you:
+
+- **ICMP** goes through FFI to the kernel ICMP stack (`IcmpSendEcho2` / raw ICMP
+  sockets), **not** the `ping` utility.
+- **Forward name resolution** (the ping target) goes through raw RFC 1035 queries
+  over UDP ([`@bobfrankston/dnslookup`](https://github.com/BobFrankston/dnslookup)),
+  **not** the OS resolver (`getaddrinfo` / `dns.lookup`). This means **no suffix
+  search list, no `/etc/hosts`, no mDNS/`.local`, no WINS, no resolver cache** — the
+  name is sent exactly as typed to your configured DNS server (`dns.getServers()[0]`)
+  and the wire answer is reported as-is. A name that only resolves through those
+  host mechanisms will return NXDOMAIN here, by design — that *is* the test.
+  (Reverse-DNS labels for the `-rdns` feature still use the system resolver.)
+
+If you want OS-resolution semantics, use the system `ping`/`nslookup`. neoping is
+for seeing what the network actually does underneath them.
+
 ## Why?
 
 Windows `ping` works but raw socket ICMP implementations fail. This tool exposes why:
@@ -107,7 +127,6 @@ Options:
   -sudo        Escalate if unprivileged fails (Linux)
   -rdns        Reverse-DNS lookup for IP targets (default: on)
   -nordns      Disable reverse-DNS lookup
-  -raw         Resolve the name exactly as given (suppress DNS suffix search)
   -arp         Look up MAC via ARP for local-subnet IPs (default: on)
   -noarp       Disable ARP lookup
   -json        JSON output
