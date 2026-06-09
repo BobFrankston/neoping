@@ -1,3 +1,7 @@
+# npm Publish Changes
+
+## v0.1.30 — 2026-06-09
+
 Resolve names via raw DNS instead of the OS resolver
 
 - Forward resolution now uses @bobfrankston/dnslookup (raw RFC 1035 over UDP)
@@ -9,3 +13,4 @@ Resolve names via raw DNS instead of the OS resolver
 - README: new "Design principle: bypass the host mechanisms" section.
 - tsconfig: added "types": ["node"] (TS 6.0 no longer auto-includes @types).
 - Considered and rejected a -raw flag; low-level resolution is the default.
+
