@@ -23,7 +23,7 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@bobfrankston/dnslookup": "^1.0.6",
+    "@bobfrankston/dnslookup": "file:../../projects/dns/dnslookup",
     "koffi": "^2.15.0"
   },
   "devDependencies": {
@@ -35,15 +35,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  ".dependencies": {
-    "@bobfrankston/dnslookup": "file:../../projects/dns/dnslookup",
-    "koffi": "^2.15.0"
-  },
-  ".transformedSnapshot": {
-    "dependencies": {
-      "@bobfrankston/dnslookup": "^1.0.6",
-      "koffi": "^2.15.0"
-    }
   }
 }
