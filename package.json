@@ -1,6 +1,6 @@
 {
   "name": "@bobfrankston/neoping",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Cross-platform low-level ICMP ping - exposes Windows vs Linux differences",
   "type": "module",
   "main": "index.js",
