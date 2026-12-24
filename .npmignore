@@ -14,13 +14,10 @@ tests/
 .DS_Store
 Thumbs.db
 package-lock.json
-*.ts
-!*.d.ts
-*.map
-tsconfig.json
 .vscode/
 .globalize.json5
 .claude/
 node_modules/
 *.tgz
 .commitmsg
+.llm/

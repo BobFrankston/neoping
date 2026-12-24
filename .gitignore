@@ -11,6 +11,7 @@
 .claude/
 .env*
 .globalize.json5
+.llm/
 Thumbs.db
 configuration.json
 cruft/
