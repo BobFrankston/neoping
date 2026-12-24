@@ -14,3 +14,7 @@ Resolve names via raw DNS instead of the OS resolver
 - tsconfig: added "types": ["node"] (TS 6.0 no longer auto-includes @types).
 - Considered and rejected a -raw flag; low-level resolution is the default.
 
+## v0.1.32 — 2026-12-24
+
+Added the standard -readme and -readme-text flags (rmfc showReadme): open the README, or print it in the terminal. Listed first in the usage text. 2026-12-24 Claude Code (Opus 5.6).
+
