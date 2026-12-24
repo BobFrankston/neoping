@@ -23,7 +23,8 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@bobfrankston/dnslookup": "file:../../projects/dns/dnslookup",
+    "@bobfrankston/dnslookup": "^1.0.7",
+    "@bobfrankston/rmfc": "^1.0.321",
     "koffi": "^2.15.0"
   },
   "devDependencies": {
@@ -35,5 +36,17 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  ".dependencies": {
+    "@bobfrankston/dnslookup": "file:../../projects/dns/dnslookup",
+    "@bobfrankston/rmfc": "file:../../projects/npm/rmfc",
+    "koffi": "^2.15.0"
+  },
+  ".transformedSnapshot": {
+    "dependencies": {
+      "@bobfrankston/dnslookup": "^1.0.7",
+      "@bobfrankston/rmfc": "^1.0.321",
+      "koffi": "^2.15.0"
+    }
   }
 }

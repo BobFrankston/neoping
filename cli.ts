@@ -7,9 +7,22 @@ import * as dns from "node:dns";
 import { styleText } from "node:util";
 import { ping, getDiagnostics } from "./pingapi.js";
 import type { PingOptions, PingResult } from "./icmp-types.js";
+import { showReadme } from "@bobfrankston/rmfc";
 import pkg from "./package.json" with { type: "json" };
 
 const { version } = pkg;
+
+/** Show this package's README (standard -readme flag); `text` prints it in the terminal.
+ *  Sets process.exitCode rather than exiting, so piped README text is not cut off.
+ *  2026-12-24 Claude Code (Opus 5.6), at Bob's direction. */
+function openReadme(text: boolean) {
+    const r = showReadme(import.meta.dirname, { write: s => process.stdout.write(s), text });
+    console.log(r.path ?? '(no README.md found)');
+    if (r.error) {
+        console.error(r.error);
+        process.exitCode = 1;
+    }
+}
 
 function usage() {
     console.log("neoping — cross-platform low-level ICMP ping");
@@ -17,6 +30,9 @@ function usage() {
     console.log("Usage: neoping <host> [host2 ...] [options]");
     console.log("");
     console.log("Options:");
+    console.log("  -readme      Open the full README (mdview, else the default viewer;");
+    console.log("               as text in the terminal over SSH)");
+    console.log("  -readme-text Always print the README as text");
     console.log("  -c <n>       Pings per host (default 1)");
     console.log("  -t <ms>      Timeout in ms (default 4000)");
     console.log("  -i <ms>      Interval in ms (default 1000)");
@@ -121,6 +137,13 @@ export async function main() {
 
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
+        // 2026-12-24 Claude Code (Opus 5.6), at Bob's direction: standard -readme / -readme-text flags
+        // (programming.md), handled by rmfc's showReadme. One or two dashes, any case.
+        const flag = arg.toLowerCase().replace(/^--/, "-");
+        if (flag === "-readme" || flag === "-readme-text") {
+            openReadme(flag === "-readme-text");
+            return;
+        }
         switch (arg) {
             case "-h":
                 usage();

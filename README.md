@@ -119,6 +119,9 @@ exported directly for callers who want just the MAC without pinging.
 neoping <host> [host2 ...] [options]
 
 Options:
+  -readme      Open this README (mdview, else the default viewer;
+               as text in the terminal over SSH)
+  -readme-text Always print this README as text
   -c <n>       Pings per host (default 1)
   -t <ms>      Timeout in ms (default 4000)
   -i <ms>      Interval in ms (default 1000)
